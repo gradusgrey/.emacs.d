@@ -1,0 +1,77 @@
+# -*- mode: snippet -*-
+# name: handout
+# group: skeleton
+# key: handout
+# --
+% -*- buffer-read-only: t -*-
+\documentclass[12pt]{article}
+\usepackage{amsmath, amsthm, amssymb, delarray, fancyhdr, eufrak, stmaryrd,
+  newpx, bm}
+
+\usepackage[colorlinks=true, linkcolor=blue, linktocpage=true]{hyperref}
+
+\usepackage{todonotes}
+\setuptodonotes{size=\footnotesize}
+
+\usepackage[en-US]{datetime2}
+
+\makeatletter
+\def\@maketitle{
+  {\Large \bfseries \color{black} \@title} \\\
+  \hrule \noindent \\\
+  \@author \\\
+  \@date }
+\makeatother
+
+\usepackage[margin=1in]{geometry}
+\setlength{\marginparwidth}{2cm}
+\parindent=0pt
+\linespread{1.25}
+
+% \usepackage[style=authoryear]{biblatex}
+% \addbibresource{somebib.bib}
+
+\usepackage[many]{tcolorbox}
+\tcbset{breakable, enhanced jigsaw}
+\tcbuselibrary{listingsutf8}
+\newtcbox{\typesym}{
+  nobeforeafter,
+  tcbox raise base,
+  colback=gray!20,
+  boxrule=0pt,
+  arc=0pt,
+  boxsep=0pt,
+  left=2pt,
+  right=2pt,
+  top=1pt,
+  bottom=1pt,
+  fontupper=\ttfamily\small}
+
+\newenvironment{solution}
+  {\begin{proof}[Solution]} {\end{proof}}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+
+\theoremstyle{remark}
+\newtheorem{claim}{Claim}
+
+
+\title{${1:title}}
+\author{${2:author}}
+\date{\DTMdate{${3:date}}}
+
+\usepackage{enumitem}
+\setlist[enumerate, 1]{label=\arabic*.}
+\setlist[enumerate, 2]{label=\alph*.}
+
+\begin{document}
+
+\maketitle
+
+
+% \clearpage
+% \thispagestyle{plain}
+% \printbibliography{}
+\end{document}

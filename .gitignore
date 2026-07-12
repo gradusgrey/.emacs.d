@@ -1,0 +1,54 @@
+# Emacs backup and auto-save files
+*~
+\#*\#
+.\#*
+*.elc
+
+# Tangled output (generated from config.org by org-babel-load-file)
+config.el
+
+# Installed packages (large, regenerable via package.el)
+elpa/
+.cask/
+
+# Emacs session and runtime state
+.emacs.desktop
+.emacs.desktop.lock
+auto-save-list/
+tramp
+recentf
+bookmarks
+history
+multisession/
+transient/
+request/
+url/
+.cache/
+
+# Org-mode state files
+.org-id-locations
+org-clock-save.el
+org-journal.cache
+org-roam.db
+
+# Personal/runtime data
+.mc-lists.el
+ac-comphist.dat
+ede-projects.el
+kkcrc
+projects
+image-dired/
+emojis/
+
+# macOS
+.DS_Store
+
+# LaTeX artifacts
+texput.log
+
+# Temp/test files
+test
+testwget
+
+# elfeed config (personal RSS feeds)
+elfeed.org

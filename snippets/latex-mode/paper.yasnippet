@@ -1,0 +1,54 @@
+# -*- mode: snippet -*-
+# name: paper
+# group: skeleton
+# key: paper
+# --
+% -*- buffer-read-only: t -*-
+\documentclass[11pt, letterpaper]{article}
+\usepackage{amsmath, amsthm, amssymb,
+  delarray, todonotes, eufrak, stmaryrd, newpx, bm, indentfirst}
+
+\usepackage{setspace}
+\setlength{\parindent}{1.27cm}
+\setstretch{1.25}
+
+\usepackage[margin=1in]{geometry}
+\setlength{\marginparwidth}{2cm}
+\setuptodonotes{size=\footnotesize}
+
+\usepackage{graphicx, microtype, csquotes}
+\usepackage[allbordercolors=blue, linktocpage=true]{hyperref}
+
+\newcommand{\headingfont}{\bfseries}
+\usepackage{titlesec}
+\titleformat{\section}{\headingfont\large}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\headingfont\normalsize}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.2em}{0.4em}
+\titlespacing*{\subsection}{0pt}{0.9em}{0.3em}
+
+\usepackage[style=authoryear, maxcitenames=2]{biblatex}
+\addbibresource{${4:bib}.bib}
+
+\makeatletter
+\renewcommand{\maketitle}{%
+  \par\vspace*{0.3em}%
+  {\noindent\@title\par}%
+  \vskip 0.6em
+  {\noindent\@author\par}%
+  \vskip 0.3em
+  {\noindent\@date\par}%
+  \vskip 1.5em}
+\makeatother
+
+\title{\headingfont\large ${1:title}}%
+\author{${2:name}\\ \small ${3:school}}%
+\date{Draft as of \today \;(TBD words)}%
+
+\begin{document}
+\maketitle
+
+
+\clearpage
+\printbibliography{}
+\end{document}
+% texcount file.tex -inc -incbib -sum

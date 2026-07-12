@@ -580,18 +580,6 @@
 		("REREAD" :foreground "#ff681f")))
 )
 #+end_src
-** =calfw=
-#+begin_src emacs-lisp
-(use-package calfw
-	:defer t
-)
-
-(use-package calfw-org
-	:bind ("C-c o c" . cfw:open-org-calendar)
-	:custom
-	(cfw:org-overwrite-default-keybinding t)
-)
-#+end_src
 ** =org-journal=
 #+BEGIN_SRC emacs-lisp
 (use-package org-journal

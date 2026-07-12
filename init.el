@@ -34,7 +34,15 @@
 		 "0ad7f1c71fd0289f7549f0454c9b12005eddf9b76b7ead32a24d9cb1d16cbcbd"
 		 "1ed5c8b7478d505a358f578c00b58b430dde379b856fbcb60ed8d345fc95594e" default))
  '(doc-view-continuous t)
- '(package-selected-packages nil)
+ '(package-selected-packages
+	 '(alert cdlatex claude-code-ide comment-dwim-2 company copilot define-word
+					 doom-modeline doom-themes drag-stuff elfeed elfeed-notifier elfeed-org
+					 emojify exec-path-from-shell ghostel git-gutter git-gutter-fringe gptel
+					 json-mode lean4-mode magit marginalia markdown-mode mixed-pitch
+					 multiple-cursors mw-thesaurus nerd-icons nerd-icons-completion nyan-mode
+					 orderless org-cdlatex org-fragtog org-journal org-modern org-pomodoro
+					 org-remark org-roam org-super-agenda pdf-tools rainbow-mode tex
+					 treesit-auto vertico vertico-directory writeroom-mode yasnippet zotxt))
  '(package-vc-selected-packages
 	 '((claude-code-ide :url "https://github.com/manzaltu/claude-code-ide.el")
 		 (monet :url "https://github.com/stevemolitor/monet")
