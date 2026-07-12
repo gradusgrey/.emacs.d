@@ -3,18 +3,21 @@
 (eval-when-compile
   (require 'package)
   (require 'use-package)
+	(setq package-archives
+      '(("melpa" . "https://melpa.org/packages/")
+        ("gnu" . "https://elpa.gnu.org/packages/")
+        ("nongnu" . "https://elpa.nongnu.org/nongnu/")))
 	(package-initialize)
   (defvar use-package-verbose t))
 
 (use-package package
-  :ensure nil
+  :ensure t
   :custom
   (package-vc-register-as-project nil)
-  (use-package-always-ensure t))
+  (use-package-always-ensure t)
+)
 
 ;;; Code:
-(add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t)
-
 (custom-set-variables
  ;; custom-set-variables was added by Custom.
  ;; If you edit it by hand, you could mess it up, so be careful.
@@ -31,20 +34,14 @@
 		 "0ad7f1c71fd0289f7549f0454c9b12005eddf9b76b7ead32a24d9cb1d16cbcbd"
 		 "1ed5c8b7478d505a358f578c00b58b430dde379b856fbcb60ed8d345fc95594e" default))
  '(doc-view-continuous t)
- '(package-selected-packages
-	 '(## auctex calfw calfw-org cdlatex comment-dwim-2 consult-dir define-word
-				doom-modeline doom-themes drag-stuff elfeed elfeed-notifier elfeed-org
-				emacsql emojify flycheck git-gutter git-gutter-fringe gnu-elpa-keyring-update
-				gptel helm-org-rifle highlight-symbol image-roll lean4-mode lsp-mode magit
-				marginalia markdown-mode mixed-pitch multiple-cursors mw-thesaurus neotree
-				nerd-icons-completion nyan-mode orderless org org-alert org-bullets
-				org-capture org-capture-pop-frame org-fragtog org-fragtop org-journal
-				org-mode org-pomodoro org-rifle org-roam org-super-agenda pandoc-mode
-				pdf-tools rainbow-delimiters rainbow-mode tide treesit-auto use-package
-				vertico-directory vterm writeroom-mode yasnippet zotxt))
+ '(package-selected-packages nil)
  '(package-vc-selected-packages
-	 '((elfeed-notifier :url "https://github.com/flocks/elfeed-notifier.git")))
- '(safe-local-variable-values '((TeX-command-extra-options . "-shell-escape")))
+	 '((claude-code-ide :url "https://github.com/manzaltu/claude-code-ide.el")
+		 (monet :url "https://github.com/stevemolitor/monet")
+		 (claude-code :url "https://github.com/stevemolitor/claude-code.el")
+		 (elfeed-notifier :vc-backend Git :url
+											"https://github.com/flocks/elfeed-notifier.git")
+		 (lean4-mode :url "https://github.com/leanprover-community/lean4-mode.git")))
  '(tetris-x-colors
 	 [[229 192 123] [97 175 239] [209 154 102] [224 108 117] [152 195 121] [198 120 221]
 		[86 182 194]]))
