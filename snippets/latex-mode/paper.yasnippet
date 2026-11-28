@@ -5,20 +5,19 @@
 # --
 % -*- buffer-read-only: t -*-
 \documentclass[11pt, letterpaper]{article}
-\usepackage{amsmath, amsthm, amssymb,
-  delarray, todonotes, eufrak, stmaryrd, newpx, bm, indentfirst}
 
+%%% Layout
+\usepackage[margin=1in]{geometry}
 \usepackage{setspace}
 \setlength{\parindent}{1.27cm}
 \setstretch{1.25}
 
-\usepackage[margin=1in]{geometry}
-\setlength{\marginparwidth}{2cm}
-\setuptodonotes{size=\footnotesize}
+%%% Fonts and typography
+\usepackage{amsmath, amsthm}
+\usepackage{newpx}
+\usepackage{microtype}
 
-\usepackage{graphicx, microtype, csquotes}
-\usepackage[allbordercolors=blue, linktocpage=true]{hyperref}
-
+%%% Sections
 \newcommand{\headingfont}{\bfseries}
 \usepackage{titlesec}
 \titleformat{\section}{\headingfont\large}{\thesection.}{0.5em}{}
@@ -26,23 +25,50 @@
 \titlespacing*{\section}{0pt}{1.2em}{0.4em}
 \titlespacing*{\subsection}{0pt}{0.9em}{0.3em}
 
+%%% Bibliography
+\usepackage{csquotes}
 \usepackage[style=authoryear, maxcitenames=2]{biblatex}
-\addbibresource{${4:bib}.bib}
+% \addbibresource{bib.bib}
+
+%%% Misc
+\usepackage{indentfirst}
+\usepackage{graphicx}
+\usepackage[allbordercolors=blue, linktocpage=true]{hyperref}
+\usepackage{todonotes}
+\setlength{\marginparwidth}{2cm}
+\setuptodonotes{size=\footnotesize}
 
 \makeatletter
+\newcommand{\affiliation}[1]{\gdef\@affiliation{#1}}
+\newcommand{\email}[1]{\gdef\@email{#1}}
+\newcommand{\wordcount}[1]{\gdef\@wordcount{#1}}
+\newcommand{\venue}[1]{\gdef\@venue{#1}}
+\let\@affiliation\@empty
+\let\@email\@empty
+\let\@wordcount\@empty
+\let\@venue\@empty
+\date{}
 \renewcommand{\maketitle}{%
-  \par\vspace*{0.3em}%
-  {\noindent\@title\par}%
-  \vskip 0.6em
-  {\noindent\@author\par}%
-  \vskip 0.3em
-  {\noindent\@date\par}%
-  \vskip 1.5em}
+  \noindent{\headingfont\large\@title\par}%
+  \vskip 0.5em
+  \noindent{\@author
+    \ifx\@email\@empty\else\quad{\small\texttt{\@email}}\fi\par}%
+  \ifx\@affiliation\@empty\else\noindent{\small\@affiliation\par}\fi
+  \ifx\@venue\@empty\else\noindent{\small\@venue\par}\fi
+  \ifx\@date\@empty\else\noindent{\small\@date\par}\fi
+  \ifx\@wordcount\@empty\else\noindent{\small\@wordcount\ words\par}\fi
+  \vskip 1em
+}
 \makeatother
 
-\title{\headingfont\large ${1:title}}%
-\author{${2:name}\\ \small ${3:school}}%
-\date{Draft as of \today \;(TBD words)}%
+\title{${1:title}}%
+\author{${2:author}}%
+\affiliation{${3:affiliation}}%
+\email{${4:email}}%
+\wordcount{}%
+\venue{}%
+\date{}%
+
 
 \begin{document}
 \maketitle
