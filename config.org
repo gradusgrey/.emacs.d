@@ -6,10 +6,88 @@
 ;;; -*- lexical-binding: t -*-
 #+end_src
 
-* General
-** UI
-*** Theme and Font
-#+BEGIN_SRC emacs-lisp
+* Phase 0 and 1: where the early layers live
+Order of this file is deliberate. Read this before moving any block.
+- =early-init.el=: GC tuning, frame parameters (tool bar, scroll bar, font). No packages.
+- =init.el=: package archives, =package-initialize=, =use-package= setup, =custom-set-variables=, then this file.
+- This file, in phases: 2 core settings, 3 theme then fonts, 4 completion and editing, 5 mode-specific configs and every hook registration, 6 state restoration.
+- Rule: anything that restores buffers (persistent-scratch, desktop) runs major modes, which run hooks. All hooks must exist first, so phase 6 stays last.
+* Phase 2: Core built-in settings
+** PATH from fish
+#+begin_src emacs-lisp
+;; Must come first in this phase: later blocks (flyspell, ghostel, org-latex) run external programs.
+(use-package exec-path-from-shell
+  :init
+  ;; Set the shell before initializing, otherwise the import uses $SHELL.
+  (setq exec-path-from-shell-shell-name "/opt/homebrew/bin/fish")
+  (when (memq window-system '(mac ns x))
+		(exec-path-from-shell-initialize))
+)
+#+end_src
+** Cosmetics
+#+begin_src emacs-lisp
+(setq ring-bell-function 'ignore)
+
+(setq-default display-line-numbers-width-start t)
+(setq-default display-line-numbers-grow-only t)
+
+(setq-default cursor-type 'box)
+(blink-cursor-mode 0)
+
+
+(column-number-mode 1)
+(add-hook 'prog-mode-hook 'display-line-numbers-mode)
+
+(global-hl-line-mode 1)
+
+(global-display-fill-column-indicator-mode 1)
+#+end_src
+** Core behavior
+#+begin_src emacs-lisp
+(global-set-key (kbd "M-C-f") 'toggle-frame-fullscreen) ;; full-screen
+(global-auto-revert-mode t) ;; auto revert
+(fset 'yes-or-no-p 'y-or-n-p) ;; y/n instead of yes/no
+(setq custom-unlispify-tag-names nil)
+(pixel-scroll-precision-mode 1)
+
+(setq major-mode-remap-alist
+      '((python-mode . python-ts-mode)
+        (js-mode . js-ts-mode)
+        (json-mode . json-ts-mode)))
+
+(add-hook 'before-save-hook 'delete-trailing-whitespace)
+(server-start) ;; enable emacsclient
+
+(global-set-key (kbd "C-x C-b") 'buffer-menu)
+
+(setq confirm-kill-emacs 'y-or-n-p)
+
+(defun close-and-kill-this-pane ()
+  "Kill the current buffer and close its window if others remain."
+  (interactive)
+  (let ((window (selected-window)))
+    (kill-current-buffer)
+    (unless (one-window-p)
+      (delete-window window)))
+	)
+(global-set-key (kbd "s-w") 'close-and-kill-this-pane)
+
+(global-set-key [(control wheel-up)] 'nil)
+(global-set-key [(control wheel-down)] 'nil)
+
+(delete-selection-mode 1) ;; typing replaces selected word
+
+(setq-default auto-fill-function 'do-auto-fill)
+(setq-default fill-column 85)
+(setq-default tab-width 2)
+
+(electric-pair-mode 1)
+(setq electric-pair-preserve-balance nil)
+#+end_src
+* Phase 3: Theme, then fonts
+** Theme
+#+begin_src emacs-lisp
+;; Theme first: fonts below are applied after it and re-applied on every enable-theme.
 ;; from https://github.com/alphapapa/unpackaged.el#customize-theme-faces
 (defun my/customize-theme-faces (theme &rest faces)
   "Customize THEME with FACES.
@@ -79,10 +157,12 @@
   (marginalia-mode . nerd-icons-completion-marginalia-setup)
   (vertico-mode . nerd-icons-completion-mode)
 )
-
-;; Must stay AFTER the theme block above and stay a function: it runs once now,
+#+end_src
+** Fonts
+#+begin_src emacs-lisp
+;; Must come AFTER the theme block above and stay a function: it runs once now,
 ;; again after every `enable-theme' (a theme may touch faces) and for every new
-;; frame (emacsclient -c).
+;; frame (emacsclient -c). The initial frame font also lives in early-init.el.
 (defvar my/mono-font "iMWritingMono Nerd Font Mono")
 (defvar my/serif-font "ETBembo")
 
@@ -97,46 +177,8 @@
 (my/apply-fonts)
 (advice-add 'enable-theme :after #'my/apply-fonts)
 (add-hook 'after-make-frame-functions #'my/apply-fonts)
-
-(use-package mixed-pitch
-  :hook
-  (text-mode . mixed-pitch-mode)
-	(elfeed-search-mode . mixed-pitch-mode)
-	:bind ("C-x m" . mixed-pitch-mode)
-	:custom
-	(mixed-pitch-set-height t)
-	:config
-	(add-to-list 'mixed-pitch-fixed-pitch-faces 'font-lock-comment-face)
-)
-
-(use-package rainbow-mode
-	:hook (help-mode org-mode)
-)
-#+END_SRC
-*** Cosmetics
-#+begin_src emacs-lisp
-(setq ring-bell-function 'ignore)
-(tool-bar-mode -1)
-(scroll-bar-mode -1)
-
-(setq-default display-line-numbers-width-start t)
-(setq-default display-line-numbers-grow-only t)
-
-(setq-default cursor-type 'box)
-(blink-cursor-mode 0)
-
-(use-package emojify
-  :hook (org-mode special-mode)
-)
-
-(column-number-mode 1)
-(add-hook 'prog-mode-hook 'display-line-numbers-mode)
-
-(global-hl-line-mode 1)
-
-(global-display-fill-column-indicator-mode 1)
 #+end_src
-*** Modeline
+** Modeline
 #+BEGIN_SRC emacs-lisp
 (display-time-mode 1) ;; displays time
 (display-battery-mode t) ;; displays battery
@@ -161,7 +203,8 @@
 (setq display-time-string-forms
         '((format-time-string "%m/%d (%a) %H:%M")))
 #+END_SRC
-*** Mini-buffer
+* Phase 4: Completion and general editing
+** Mini-buffer
 #+begin_src emacs-lisp
 (use-package marginalia
   :init
@@ -196,143 +239,6 @@
   (completion-category-overrides '((file (styles partial-completion))))
 )
 #+end_src
-
-** =writeroom=
-#+begin_src emacs-lisp
-(use-package writeroom-mode
-	:hook (text-mode . writeroom-mode)
-	:custom
-	(writeroom-mode-line t)
-	(writeroom-width 95)
-)
-#+end_src
-** Hooks and Other Behavior
-#+BEGIN_SRC emacs-lisp
-(setq initial-buffer-choice "~/Org/planning.org") ;; enter with planning.org
-(global-set-key (kbd "M-C-f") 'toggle-frame-fullscreen) ;; full-screen
-(desktop-save-mode 1) ;; recover sessions on startup
-(global-auto-revert-mode t) ;; auto revert
-(fset 'yes-or-no-p 'y-or-n-p) ;; y/n instead of yes/no
-(setq custom-unlispify-tag-names nil)
-(setq initial-major-mode 'org-mode)
-(pixel-scroll-precision-mode 1)
-
-(setq major-mode-remap-alist
-      '((python-mode . python-ts-mode)
-        (js-mode . js-ts-mode)
-        (json-mode . json-ts-mode)))
-
-(add-hook 'before-save-hook 'delete-trailing-whitespace)
-(server-start) ;; enable emacsclient
-
-(global-set-key (kbd "C-x C-b") 'buffer-menu)
-
-(setq confirm-kill-emacs 'y-or-n-p)
-
-(defun close-and-kill-this-pane ()
-  "Kill the current buffer and close its window if others remain."
-  (interactive)
-  (let ((window (selected-window)))
-    (kill-current-buffer)
-    (unless (one-window-p)
-      (delete-window window)))
-	)
-(global-set-key (kbd "s-w") 'close-and-kill-this-pane)
-
-(global-set-key [(control wheel-up)] 'nil)
-(global-set-key [(control wheel-down)] 'nil)
-
-(use-package treesit-auto
-  :config
-  (global-treesit-auto-mode)
-)
-
-;; Must come after the writeroom :hook: restore calls the saved major mode (org-mode)
-;; at load time, so the text-mode hook must already exist.
-(use-package persistent-scratch
-	:config
-	(persistent-scratch-setup-default)
-)
-#+END_SRC
-** =alert=
-#+BEGIN_SRC emacs-lisp
-(use-package alert
-  :commands (alert)
-  :init
-  (setq alert-default-style 'notifier)
-)
-#+END_SRC
-* Shell
-#+begin_src emacs-lisp
-(use-package ghostel
-	:bind ("C-`" . ghostel)
-	:custom
-  (ghostel-shell "/opt/homebrew/bin/fish")
-  :config
-  ;; Nord dark terminal inside doom-nord-light Emacs
-  (set-face-attribute 'ghostel-default nil
-                      :family "MonaspiceAr Nerd Font"
-                      :foreground "#D8DEE9"
-                      :background "#2E3440")
-  (set-face-attribute 'ghostel-color-black nil
-                      :foreground "#3B4252" :background "#4C566A")
-  (set-face-attribute 'ghostel-color-red nil
-                      :foreground "#BF616A" :background "#BF616A")
-  (set-face-attribute 'ghostel-color-green nil
-                      :foreground "#A3BE8C" :background "#A3BE8C")
-  (set-face-attribute 'ghostel-color-yellow nil
-                      :foreground "#EBCB8B" :background "#EBCB8B")
-  (set-face-attribute 'ghostel-color-blue nil
-                      :foreground "#81A1C1" :background "#81A1C1")
-  (set-face-attribute 'ghostel-color-magenta nil
-                      :foreground "#B48EAD" :background "#B48EAD")
-  (set-face-attribute 'ghostel-color-cyan nil
-                      :foreground "#88C0D0" :background "#88C0D0")
-  (set-face-attribute 'ghostel-color-white nil
-                      :foreground "#E5E9F0" :background "#ECEFF4")
-)
-
-(use-package exec-path-from-shell
-  :init
-  ;; Set the shell before initializing, otherwise the import uses $SHELL.
-  (setq exec-path-from-shell-shell-name "/opt/homebrew/bin/fish")
-  (when (memq window-system '(mac ns x))
-		(exec-path-from-shell-initialize))
-)
-#+end_src
-
-* Editing
-** Type with Ease
-#+BEGIN_SRC emacs-lisp
-(delete-selection-mode 1) ;; typing replaces selected word
-
-(use-package flyspell
-  :ensure nil
-  :custom
-  (ispell-program-name "hunspell")
-	(ispell-really-hunspell t)
-  :hook
-  (prog-mode . flyspell-prog-mode)
-	(text-mode . flyspell-mode)
-  :config
-  (dolist (my-list '((org-property-drawer-re)
-                     ("=" "=") ("~" "~")
-                     ("^#\\+BEGIN_SRC" . "^#\\+END_SRC")))
-    (add-to-list 'ispell-skip-region-alist my-list))
-)
-
-(setq-default auto-fill-function 'do-auto-fill)
-(setq-default fill-column 85)
-(setq-default tab-width 2)
-
-(electric-pair-mode 1)
-(setq electric-pair-preserve-balance nil)
-
-(use-package comment-dwim-2
-  :bind
-  ("M-;" . comment-dwim-2)
-)
-#+END_SRC
 ** Completion
 #+BEGIN_SRC emacs-lisp
 (use-package company
@@ -367,6 +273,18 @@
   (which-key-side-window-slot -10)
 )
 #+END_SRC
+** Editing helpers
+#+begin_src emacs-lisp
+(use-package comment-dwim-2
+  :bind
+  ("M-;" . comment-dwim-2)
+)
+
+(use-package treesit-auto
+  :config
+  (global-treesit-auto-mode)
+)
+#+end_src
 ** Quick dictionary
 #+BEGIN_SRC emacs-lisp
 (use-package define-word
@@ -413,8 +331,7 @@
   ("C-c C-<" . mc/mark-all-like-this)
 )
 #+END_SRC
-
-* PDF
+** PDF
 #+begin_src emacs-lisp
 (add-to-list
  'display-buffer-alist
@@ -427,21 +344,134 @@
 	:mode  ("\\.pdf\\'" . pdf-view-mode)
 )
 #+end_src
-* org
-** Prerequisite
+** GitHub integration
+*** =Magit=
+#+BEGIN_SRC emacs-lisp
+(use-package magit
+  :bind
+  ("C-x g" . magit-status)
+)
+#+END_SRC
+
+*** Git-gutter
+#+begin_src emacs-lisp
+(use-package git-gutter
+	:commands git-gutter-mode
+  :custom
+  (git-gutter:update-interval 0.5)
+)
+
+(use-package git-gutter-fringe
+	:ensure nil
+	:after git-gutter
+  :config
+  (define-fringe-bitmap 'git-gutter-fr:added [224] nil nil '(center repeated))
+  (define-fringe-bitmap 'git-gutter-fr:modified [224] nil nil '(center repeated))
+  (define-fringe-bitmap 'git-gutter-fr:deleted [128 192 224 240] nil nil 'bottom)
+)
+#+end_src
+* Phase 5: Mode-specific configs and hook registrations
+** Text-mode hooks
+All =text-mode= (and so =org-mode=) hook registrations sit here, before phase 6 restores scratch:
+writeroom, mixed-pitch, flyspell, emojify, rainbow-mode. The =text-mode-hook= lambda and the org hooks are in the org section below.
+#+begin_src emacs-lisp
+(use-package writeroom-mode
+	:hook (text-mode . writeroom-mode)
+	:custom
+	(writeroom-mode-line t)
+	(writeroom-width 95)
+)
+
+(use-package mixed-pitch
+  :hook
+  (text-mode . mixed-pitch-mode)
+	(elfeed-search-mode . mixed-pitch-mode)
+	:bind ("C-x m" . mixed-pitch-mode)
+	:custom
+	(mixed-pitch-set-height t)
+	:config
+	(add-to-list 'mixed-pitch-fixed-pitch-faces 'font-lock-comment-face)
+)
+
+(use-package rainbow-mode
+	:hook (help-mode org-mode)
+)
+
+(use-package emojify
+  :hook (org-mode special-mode)
+)
+
+(use-package flyspell
+  :ensure nil
+  :custom
+  (ispell-program-name "hunspell")
+	(ispell-really-hunspell t)
+  :hook
+  (prog-mode . flyspell-prog-mode)
+	(text-mode . flyspell-mode)
+  :config
+  (dolist (my-list '((org-property-drawer-re)
+                     ("=" "=") ("~" "~")
+                     ("^#\\+BEGIN_SRC" . "^#\\+END_SRC")))
+    (add-to-list 'ispell-skip-region-alist my-list))
+)
+#+end_src
+** =alert=
+#+BEGIN_SRC emacs-lisp
+(use-package alert
+  :commands (alert)
+  :init
+  (setq alert-default-style 'notifier)
+)
+#+END_SRC
+** Terminal
+#+begin_src emacs-lisp
+(use-package ghostel
+	:bind ("C-`" . ghostel)
+	:custom
+  (ghostel-shell "/opt/homebrew/bin/fish")
+  :config
+  ;; Nord dark terminal inside doom-nord-light Emacs
+  (set-face-attribute 'ghostel-default nil
+                      :family "MonaspiceAr Nerd Font"
+                      :foreground "#D8DEE9"
+                      :background "#2E3440")
+  (set-face-attribute 'ghostel-color-black nil
+                      :foreground "#3B4252" :background "#4C566A")
+  (set-face-attribute 'ghostel-color-red nil
+                      :foreground "#BF616A" :background "#BF616A")
+  (set-face-attribute 'ghostel-color-green nil
+                      :foreground "#A3BE8C" :background "#A3BE8C")
+  (set-face-attribute 'ghostel-color-yellow nil
+                      :foreground "#EBCB8B" :background "#EBCB8B")
+  (set-face-attribute 'ghostel-color-blue nil
+                      :foreground "#81A1C1" :background "#81A1C1")
+  (set-face-attribute 'ghostel-color-magenta nil
+                      :foreground "#B48EAD" :background "#B48EAD")
+  (set-face-attribute 'ghostel-color-cyan nil
+                      :foreground "#88C0D0" :background "#88C0D0")
+  (set-face-attribute 'ghostel-color-white nil
+                      :foreground "#E5E9F0" :background "#ECEFF4")
+)
+#+end_src
+** org
+*** Prerequisite
 #+BEGIN_SRC
 (global-font-lock-mode 1)
 #+end_src
-** Cosmetics for Org
+*** Cosmetics for Org
 #+begin_src emacs-lisp
-(set-face-attribute 'org-block nil :foreground 'unspecified :inherit 'fixed-pitch)
-(set-face-attribute 'org-table nil :inherit 'fixed-pitch)
-(set-face-attribute 'org-formula nil :inherit 'fixed-pitch)
-(set-face-attribute 'org-code nil :inherit '(shadow fixed-pitch))
-(set-face-attribute 'org-verbatim nil :inherit '(shadow fixed-pitch))
-(set-face-attribute 'org-special-keyword nil :inherit '(font-lock-comment-face fixed-pitch))
-(set-face-attribute 'org-meta-line nil :inherit '(font-lock-comment-face fixed-pitch))
-(set-face-attribute 'org-checkbox nil :inherit 'fixed-pitch)
+;; Wrapped so it no longer depends on org having been loaded by an earlier block.
+(with-eval-after-load 'org
+  (set-face-attribute 'org-block nil :foreground 'unspecified :inherit 'fixed-pitch)
+  (set-face-attribute 'org-table nil :inherit 'fixed-pitch)
+  (set-face-attribute 'org-formula nil :inherit 'fixed-pitch)
+  (set-face-attribute 'org-code nil :inherit '(shadow fixed-pitch))
+  (set-face-attribute 'org-verbatim nil :inherit '(shadow fixed-pitch))
+  (set-face-attribute 'org-special-keyword nil :inherit '(font-lock-comment-face fixed-pitch))
+  (set-face-attribute 'org-meta-line nil :inherit '(font-lock-comment-face fixed-pitch))
+  (set-face-attribute 'org-checkbox nil :inherit 'fixed-pitch)
+)
 
 (defface my-org-emphasis-bold
   '((default :inherit bold)
@@ -459,7 +489,7 @@
         ("~" org-code verbatim)
         ("+" (:strike-through t))))
 #+end_src
-** =org=
+*** =org=
 #+BEGIN_SRC emacs-lisp
 (add-hook 'org-mode-hook
           (lambda () (run-hooks 'prog-mode-hook)))
@@ -547,7 +577,7 @@
         ("@" . cdlatex-math-symbol))
 	)
 #+END_SRC
-** =org-latex-preview=
+*** =org-latex-preview=
 #+begin_src emacs-lisp
 (use-package org-latex-preview
 	:ensure nil
@@ -611,7 +641,7 @@
                (if org-latex-preview-mode 1 -1))))
 )
 #+end_src
-** =org-super-agenda=
+*** =org-super-agenda=
 #+begin_src emacs-lisp
 (use-package org-super-agenda
 	:hook (org-mode . org-super-agenda-mode)
@@ -622,7 +652,7 @@
 	)
 )
 #+end_src
-** =org-modern=
+*** =org-modern=
 #+begin_src emacs-lisp
 (use-package org-modern
 	:hook (org-mode . global-org-modern-mode)
@@ -650,7 +680,7 @@
 		("REREAD" :foreground "#ff681f")))
 )
 #+end_src
-** =org-journal=
+*** =org-journal=
 #+BEGIN_SRC emacs-lisp
 (use-package org-journal
 	:defer t
@@ -666,7 +696,7 @@
   (remove-hook 'calendar-today-visible-hook 'org-journal-mark-entries)
   (remove-hook 'calendar-today-invisible-hook 'org-journal-mark-entries))
 #+END_SRC
-** =org-pomodoro=
+*** =org-pomodoro=
 #+BEGIN_SRC emacs-lisp
 (use-package org-pomodoro
   :after org
@@ -685,7 +715,7 @@
   (org-pomodoro-long-break-sound "~/.emacs.d/audio/solemn.mp3")
 )
 #+END_SRC
-** =org-roam=
+*** =org-roam=
 #+begin_src emacs-lisp
 (use-package org-roam
   :bind (("C-c n l" . org-roam-buffer-toggle)
@@ -698,7 +728,7 @@
   (org-roam-db-autosync-mode)
 )
 #+end_src
-** =zotxt=
+*** =zotxt=
 #+begin_src emacs-lisp
 (use-package zotxt
 	:hook (org-mode . org-zotxt-mode)
@@ -707,7 +737,7 @@
 	(zotxt-default-search-method :title-creator-year)
 )
 #+end_src
-** =org-remark=
+*** =org-remark=
 #+begin_src emacs-lisp
 (define-prefix-command 'org-remark-map)
 (global-set-key (kbd "C-c r") 'org-remark-map)
@@ -722,8 +752,8 @@
          ("C-c r d" . org-remark-delete))
 )
 #+end_src
-* LaTeX
-** =AUCTeX=
+** LaTeX
+*** =AUCTeX=
 #+BEGIN_SRC emacs-lisp
 (add-hook 'LaTeX-mode-hook
           (lambda () (run-hooks 'prog-mode-hook)))
@@ -755,7 +785,7 @@
 	(setq TeX-view-program-selection '((output-pdf "Skim")))
 )
 #+END_SRC
-** =cdlatex=
+*** =cdlatex=
 #+BEGIN_SRC emacs-lisp
 (use-package cdlatex
   :hook (LaTeX-mode . turn-on-cdlatex)
@@ -838,8 +868,8 @@
         ))
 )
 #+END_SRC
-* Programming Languages
-* Lean
+** Programming Languages
+** Lean
 #+begin_src emacs-lisp
 (use-package lean4-mode
 	:mode ("\\.lean$" . lean4-mode)
@@ -849,8 +879,7 @@
        )
 )
 #+end_src
-
-* RSS
+** RSS
 #+begin_src emacs-lisp
 (use-package elfeed
 	:bind ("C-c w e" . elfeed)
@@ -880,9 +909,8 @@
   (elfeed-notifier--update-hook)
 )
 #+end_src
-
-* LLM integration
-** Copilot
+** LLM integration
+*** Copilot
 #+begin_src emacs-lisp
 (use-package copilot
   :bind (:map copilot-completion-map
@@ -892,7 +920,7 @@
 )
 #+end_src
 
-** Claude-code
+*** Claude-code
 #+begin_src emacs-lisp
 (use-package claude-code-ide
   :vc (:url "https://github.com/manzaltu/claude-code-ide.el" :rev :newest)
@@ -905,30 +933,19 @@
   (claude-code-ide-emacs-tools-setup)
 )
 #+end_src
-
-* GitHub integration
-** =Magit=
-#+BEGIN_SRC emacs-lisp
-(use-package magit
-  :bind
-  ("C-x g" . magit-status)
-)
-#+END_SRC
-
-** Git-gutter
+* Phase 6: State restoration (keep last)
+Everything here restores or displays buffers, which runs major modes and their hooks.
+Every hook registered in phases 2 to 5 must already exist. Do not move blocks below this heading.
 #+begin_src emacs-lisp
-(use-package git-gutter
-	:commands git-gutter-mode
-  :custom
-  (git-gutter:update-interval 0.5)
-)
+;; Startup display. These only take effect after init finishes.
+(setq initial-buffer-choice "~/Org/planning.org") ;; enter with planning.org
+(setq initial-major-mode 'org-mode)
+(desktop-save-mode 1) ;; recover sessions on startup
 
-(use-package git-gutter-fringe
-	:ensure nil
-	:after git-gutter
-  :config
-  (define-fringe-bitmap 'git-gutter-fr:added [224] nil nil '(center repeated))
-  (define-fringe-bitmap 'git-gutter-fr:modified [224] nil nil '(center repeated))
-  (define-fringe-bitmap 'git-gutter-fr:deleted [128 192 224 240] nil nil 'bottom)
+;; Must stay last. Restoring *scratch* calls the saved major mode (org-mode), which runs
+;; text-mode-hook (writeroom, mixed-pitch, flyspell, ...). Those hooks must already be
+;; registered. Deferred to `emacs-startup-hook' so the rule holds even if a block above moves.
+(use-package persistent-scratch
+  :hook (emacs-startup . persistent-scratch-setup-default)
 )
 #+end_src
