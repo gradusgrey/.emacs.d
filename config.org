@@ -80,9 +80,23 @@
   (vertico-mode . nerd-icons-completion-mode)
 )
 
-(set-fontset-font t 'han "Kaiti SC")
-(set-face-attribute 'default nil :family "iMWritingMono Nerd Font Mono" :height 180)
-(set-face-attribute 'variable-pitch nil :family "ETBembo" :height 1.28)
+;; Must stay AFTER the theme block above and stay a function: it runs once now,
+;; again after every `enable-theme' (a theme may touch faces) and for every new
+;; frame (emacsclient -c).
+(defvar my/mono-font "iMWritingMono Nerd Font Mono")
+(defvar my/serif-font "ETBembo")
+
+(defun my/apply-fonts (&rest _)
+  "Apply the font setup to the default, fixed-pitch and variable-pitch faces."
+  (set-fontset-font t 'han "Kaiti SC")
+  (set-face-attribute 'default nil :family my/mono-font :height 180)
+  (set-face-attribute 'fixed-pitch nil :family my/mono-font)
+  (set-face-attribute 'fixed-pitch-serif nil :family my/mono-font)
+  (set-face-attribute 'variable-pitch nil :family my/serif-font :height 1.28))
+
+(my/apply-fonts)
+(advice-add 'enable-theme :after #'my/apply-fonts)
+(add-hook 'after-make-frame-functions #'my/apply-fonts)
 
 (use-package mixed-pitch
   :hook
