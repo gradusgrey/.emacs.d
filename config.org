@@ -2,6 +2,10 @@
 #+STARTUP: num
 #+TITLE: My Emacs configuration 💻
 
+#+begin_src emacs-lisp
+;;; -*- lexical-binding: t -*-
+#+end_src
+
 * General
 ** UI
 *** Theme and Font
@@ -77,12 +81,13 @@
 )
 
 (set-fontset-font t 'han "Kaiti SC")
-(set-face-attribute 'default nil :family "Monospace" :height 180)
+(set-face-attribute 'default nil :family "iMWritingMono Nerd Font Mono" :height 180)
 (set-face-attribute 'variable-pitch nil :family "ETBembo" :height 1.28)
 
 (use-package mixed-pitch
   :hook
   (text-mode . mixed-pitch-mode)
+	(elfeed-search-mode . mixed-pitch-mode)
 	:bind ("C-x m" . mixed-pitch-mode)
 	:custom
 	(mixed-pitch-set-height t)
@@ -96,9 +101,12 @@
 #+END_SRC
 *** Cosmetics
 #+begin_src emacs-lisp
-(setq ring-bell-function 'ignore) ;; disable bell
-(tool-bar-mode -1) ;; disable ugly toolbar
-(scroll-bar-mode -1) ;; disable ugly scroll bar
+(setq ring-bell-function 'ignore)
+(tool-bar-mode -1)
+(scroll-bar-mode -1)
+
+(setq-default display-line-numbers-width-start t)
+(setq-default display-line-numbers-grow-only t)
 
 (setq-default cursor-type 'box)
 (blink-cursor-mode 0)
@@ -107,10 +115,10 @@
   :hook (org-mode special-mode)
 )
 
-(column-number-mode 1) ;; always displays the column number
-(add-hook 'prog-mode-hook 'display-line-numbers-mode) ;; displays line numbers
+(column-number-mode 1)
+(add-hook 'prog-mode-hook 'display-line-numbers-mode)
 
-(global-hl-line-mode 1) ;; highlight current line
+(global-hl-line-mode 1)
 
 (global-display-fill-column-indicator-mode 1)
 #+end_src
@@ -125,6 +133,7 @@
 	(doom-modeline-height 25)
 	(doom-modeline-bar-width 3)
   (doom-modeline-time-analogue-clock nil)
+	(doom-modeline-buffer-encoding 'nondefault)
 )
 
 (use-package nyan-mode
@@ -174,6 +183,15 @@
 )
 #+end_src
 
+** =writeroom=
+#+begin_src emacs-lisp
+(use-package writeroom-mode
+	:hook (text-mode . writeroom-mode)
+	:custom
+	(writeroom-mode-line t)
+	(writeroom-width 95)
+)
+#+end_src
 ** Hooks and Other Behavior
 #+BEGIN_SRC emacs-lisp
 (setq initial-buffer-choice "~/Org/planning.org") ;; enter with planning.org
@@ -183,6 +201,12 @@
 (fset 'yes-or-no-p 'y-or-n-p) ;; y/n instead of yes/no
 (setq custom-unlispify-tag-names nil)
 (setq initial-major-mode 'org-mode)
+(pixel-scroll-precision-mode 1)
+
+(setq major-mode-remap-alist
+      '((python-mode . python-ts-mode)
+        (js-mode . js-ts-mode)
+        (json-mode . json-ts-mode)))
 
 (add-hook 'before-save-hook 'delete-trailing-whitespace)
 (server-start) ;; enable emacsclient
@@ -192,11 +216,12 @@
 (setq confirm-kill-emacs 'y-or-n-p)
 
 (defun close-and-kill-this-pane ()
-	"If there are multiple windows, then close this pane and kill the buffer in it."
-	(interactive)
-	(kill-this-buffer)
-  (if (not (one-window-p))
-			(delete-window))
+  "Kill the current buffer and close its window if others remain."
+  (interactive)
+  (let ((window (selected-window)))
+    (kill-current-buffer)
+    (unless (one-window-p)
+      (delete-window window)))
 	)
 (global-set-key (kbd "s-w") 'close-and-kill-this-pane)
 
@@ -206,7 +231,14 @@
 (use-package treesit-auto
   :config
   (global-treesit-auto-mode)
-	)
+)
+
+;; Must come after the writeroom :hook: restore calls the saved major mode (org-mode)
+;; at load time, so the text-mode hook must already exist.
+(use-package persistent-scratch
+	:config
+	(persistent-scratch-setup-default)
+)
 #+END_SRC
 ** =alert=
 #+BEGIN_SRC emacs-lisp
@@ -216,23 +248,12 @@
   (setq alert-default-style 'notifier)
 )
 #+END_SRC
-** =writeroom=
-#+begin_src emacs-lisp
-(use-package writeroom-mode
-	:bind ("C-c r" . writeroom-mode)
-	:hook (text-mode . writeroom-mode)
-	:custom
-	(writeroom-mode-line t)
-	(writeroom-width 90)
-)
-#+end_src
-
 * Shell
 #+begin_src emacs-lisp
 (use-package ghostel
 	:bind ("C-`" . ghostel)
 	:custom
-  (ghostel-shell "/usr/local/bin/fish")
+  (ghostel-shell "/opt/homebrew/bin/fish")
   :config
   ;; Nord dark terminal inside doom-nord-light Emacs
   (set-face-attribute 'ghostel-default nil
@@ -259,9 +280,10 @@
 
 (use-package exec-path-from-shell
   :init
+  ;; Set the shell before initializing, otherwise the import uses $SHELL.
+  (setq exec-path-from-shell-shell-name "/opt/homebrew/bin/fish")
   (when (memq window-system '(mac ns x))
 		(exec-path-from-shell-initialize))
-	(setq exec-path-from-shell-shell-name "/usr/local/bin/fish")
 )
 #+end_src
 
@@ -350,12 +372,21 @@
          ("\\.markdown\\'" . markdown-mode))
 )
 #+END_SRC
-** =drag-stuff=
+** =move-text=
 #+BEGIN_SRC emacs-lisp
-(use-package drag-stuff
-  :init (drag-stuff-global-mode 1)
-  :bind (("<C-M-up>" . drag-stuff-up)
-				 ("<C-M-down>" . drag-stuff-down))
+(use-package move-text
+  :bind (("<C-M-up>" . move-text-up)
+				 ("<C-M-down>" . move-text-down))
+	:config
+	(defun indent-region-advice (&rest ignored)
+  (let ((deactivate deactivate-mark))
+    (if (region-active-p)
+        (indent-region (region-beginning) (region-end))
+      (indent-region (line-beginning-position) (line-end-position)))
+    (setq deactivate-mark deactivate)))
+
+	(advice-add 'move-text-up :after 'indent-region-advice)
+	(advice-add 'move-text-down :after 'indent-region-advice)
 )
 #+END_SRC
 ** multicursor
@@ -434,10 +465,12 @@
 	:custom
 	(org-startup-indented t)
 	(org-startup-with-inline-images t)
+	(org-startup-with-latex-preview t)
 	(org-startup-folded t)
 	(org-adapt-indentation t)
 	(org-hide-emphasis-markers t)
 	(org-ellipsis "↴")
+	(org-image-actual-width nil)
 
 	(org-edit-src-content-indentation 0)
   (org-src-tab-acts-natively t)
@@ -474,39 +507,6 @@
     (re-search-backward "^\\*")
 		)
 
-	(setq org-preview-latex-default-process 'dvisvgm)
-	(setq org-format-latex-options
-				'(:foreground "Black"
-											:background "Transparent"
-											:scale 1.9
-											:html-foreground "Black"
-											:html-background "Transparent"
-											:html-scale 1.0
-											:matchers ("begin" "$1" "$" "$$" "\\(" "\\[")))
-	(setq org-format-latex-header
-				(concat org-format-latex-header
-								"\n\\usepackage{newpx, bm}"))
-
-	(defun +org-latex-preview-center-advice (&rest args)
-		"Center display math preview overlays."
-		(let* ((beg (nth 2 args))
-					 (end (nth 3 args)))
-			(dolist (ov (overlays-in beg end))
-				(when (eq (overlay-get ov 'org-overlay-type) 'org-latex-overlay)
-					(save-excursion
-						(goto-char (overlay-start ov))
-						(when (looking-at-p "\\\\\\[\\|\\\\begin{")
-							(when-let* ((img (overlay-get ov 'display))
-													(prop `(space :align-to (- center (0.5 . ,img)))))
-								(overlay-put ov 'before-string
-														 (propertize " " 'display prop 'face 'default)))))
-					)
-				)
-			)
-		)
-
-	(advice-add 'org-place-formula-image :after #'+org-latex-preview-center-advice)
-
   (setq org-capture-templates
 				'(("t" "TODO Entry" entry (file "~/Org/planning.org")
 					 "* TODO %^{Description}\n")
@@ -533,12 +533,68 @@
         ("@" . cdlatex-math-symbol))
 	)
 #+END_SRC
-** =org-fragtog=
+** =org-latex-preview=
 #+begin_src emacs-lisp
-(use-package org-fragtog
-	:hook (org-mode . org-fragtog-mode)
-	:custom
-	(org-fragtog-preview-delay 0.5)
+(use-package org-latex-preview
+	:ensure nil
+	:hook (org-mode . org-latex-preview-mode)
+  :config
+	(setq org-latex-preview-appearance-options
+        (plist-put org-latex-preview-appearance-options :page-width 0.8))
+  (setq org-latex-preview-appearance-options
+        (plist-put org-latex-preview-appearance-options :zoom 0.9))
+
+  ;; Palatino-style text and math plus the `bm' package in previews and LaTeX
+  ;; export. The t flag includes each package in snippets, and
+  ;; `org-latex-preview-preamble' expands [PACKAGES] from this list. Order matters:
+  ;; `bm' must load after `newpxmath'.
+  (dolist (pkg '("newpxtext" "newpxmath" "bm"))
+    (add-to-list 'org-latex-packages-alist (list "" pkg t) t))
+
+  ;; Block C-n, C-p etc from opening up previews when using `org-latex-preview-mode'
+  (setq org-latex-preview-mode-ignored-commands
+        '(scroll-up-command scroll-down-command))
+
+  ;; More immediate live-previews -- the default delay is 1 second
+  (setq org-latex-preview-mode-update-delay 0.5)
+
+	(defun my/org-latex-preview-uncenter (ov)
+    (overlay-put ov 'before-string nil))
+  (defun my/org-latex-preview-recenter (ov)
+    (overlay-put ov 'before-string (overlay-get ov 'justify)))
+  (defun my/org-latex-preview-center (ov)
+    (save-excursion
+      (goto-char (overlay-start ov))
+      (when-let* ((elem (org-element-context))
+                  ((or (eq (org-element-type elem) 'latex-environment)
+                       (string-match-p "^\\\\\\[" (org-element-property :value elem))))
+                  (img (overlay-get ov 'display))
+                  (prop `(space :align-to (- center (0.55 . ,img))))
+                  (justify (propertize " " 'display prop 'face 'default)))
+        (overlay-put ov 'justify justify)
+        (overlay-put ov 'before-string (overlay-get ov 'justify)))))
+  (define-minor-mode org-latex-preview-center-mode
+    "Center equations previewed with `org-latex-preview'."
+    :global nil
+    (if org-latex-preview-center-mode
+        (progn
+          (add-hook 'org-latex-preview-overlay-open-functions
+                    #'my/org-latex-preview-uncenter nil :local)
+          (add-hook 'org-latex-preview-overlay-close-functions
+                    #'my/org-latex-preview-recenter nil :local)
+          (add-hook 'org-latex-preview-overlay-update-functions
+                    #'my/org-latex-preview-center nil :local))
+      (remove-hook 'org-latex-preview-overlay-close-functions
+                    #'my/org-latex-preview-recenter)
+      (remove-hook 'org-latex-preview-overlay-update-functions
+                    #'my/org-latex-preview-center)
+      (remove-hook 'org-latex-preview-overlay-open-functions
+                    #'my/org-latex-preview-uncenter)))
+
+	(add-hook 'org-latex-preview-mode-hook
+            (lambda ()
+              (org-latex-preview-center-mode
+               (if org-latex-preview-mode 1 -1))))
 )
 #+end_src
 ** =org-super-agenda=
@@ -769,15 +825,6 @@
 )
 #+END_SRC
 * Programming Languages
-** Python
-#+begin_src emacs-lisp
-
-#+end_src
-** JSON
-#+begin_src emacs-lisp
-(use-package json-mode
-)
-#+end_src
 * Lean
 #+begin_src emacs-lisp
 (use-package lean4-mode
@@ -797,6 +844,8 @@
 
 (use-package elfeed-org
   :after elfeed
+  :custom
+  (rmh-elfeed-org-files (list (expand-file-name "elfeed.org" user-emacs-directory)))
   :config
   (elfeed-org)
 )
@@ -813,22 +862,12 @@
       (propertize (format "󠀠󠀠󠀠󠀠%s " nb) 'face 'elfeed-notifier-modeline-face)))
   (setq elfeed-notifier-modeline-formatter 'my/elfeed-notifier-mode-line-formatter)
 	(elfeed-notifier-mode 1)
+	(elfeed-db-load)
+  (elfeed-notifier--update-hook)
 )
 #+end_src
 
 * LLM integration
-** =gptel=
-#+begin_src emacs-lisp
-(use-package gptel
-  :functions gptel-make-anthropic
-  :init
-  (setq gptel-model 'claude-haiku-4-5-20251001
-        gptel-backend (gptel-make-anthropic "Claude"
-                        :stream t
-                        :key 'gptel-api-key))
-)
-#+end_src
-
 ** Copilot
 #+begin_src emacs-lisp
 (use-package copilot
@@ -843,11 +882,11 @@
 #+begin_src emacs-lisp
 (use-package claude-code-ide
   :vc (:url "https://github.com/manzaltu/claude-code-ide.el" :rev :newest)
-  :bind (("C-c C-`" . claude-code-ide-menu)
-         ("C-c C-:" . claude-code-ide-insert-at-mentioned))
+  :bind (("C-c C-`" . claude-code-ide-menu))
 	:custom
 	(claude-code-ide-cli-path "~/.local/bin/claude")
 	(claude-code-ide-use-side-window nil)
+	(claude-code-ide-terminal-backend 'ghostel)
   :config
   (claude-code-ide-emacs-tools-setup)
 )
