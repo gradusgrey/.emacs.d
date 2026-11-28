@@ -1,14 +1,14 @@
 ;;; -*- buffer-read-only: t; lexical-binding: t; -*-
 ;;; init.el
-(eval-when-compile
-  (require 'package)
-  (require 'use-package)
-	(setq package-archives
+;; Phase 1: package manager. Archives and `package-initialize' must precede every use-package form.
+(require 'package)
+(require 'use-package)
+(setq package-archives
       '(("melpa" . "https://melpa.org/packages/")
         ("gnu" . "https://elpa.gnu.org/packages/")
         ("nongnu" . "https://elpa.nongnu.org/nongnu/")))
-	(package-initialize)
-  (defvar use-package-verbose t))
+(package-initialize)
+(defvar use-package-verbose t)
 
 (use-package package
   :ensure t
