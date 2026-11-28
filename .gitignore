@@ -52,3 +52,10 @@ testwget
 
 # elfeed config (personal RSS feeds)
 elfeed.org
+
+# Local-only Claude Code guidance (describes this machine)
+CLAUDE.md
+.claude/
+.persistent-scratch
+eln-cache/
+README.html
