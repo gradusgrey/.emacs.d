@@ -1,6 +1,7 @@
 ;;; -*- buffer-read-only: t; lexical-binding: t; -*-
 ;;; init.el
-;; Package manager. Archives and `package-initialize' must precede every use-package form.
+;; Package manager. Archives and `package-initialize' must precede every use-package
+;; form.
 (require 'package)
 (require 'use-package)
 (setq package-archives
@@ -37,7 +38,7 @@
  '(package-selected-packages
 	 '(alert cdlatex claude-code-ide comment-dwim-2 company diff-hl doom-modeline
 					 doom-themes elfeed elfeed-notifier elfeed-org emojify exec-path-from-shell
-					 ghostel git-gutter-fringe inheritenv json-mode lean4-mode magit marginalia
+					 ghostel inheritenv json-mode lean4-mode magit marginalia
 					 markdown-mode mixed-pitch move-text multiple-cursors nerd-icons
 					 nerd-icons-completion nyan-mode orderless org org-cdlatex org-journal
 					 org-modern org-pomodoro org-remark org-roam org-super-agenda pdf-tools
