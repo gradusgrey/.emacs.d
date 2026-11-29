@@ -722,11 +722,11 @@
 *** =org-remark=
 #+begin_src emacs-lisp
 (use-package org-remark
-  :bind (:map org-remark-map
   :init
   ;; The prefix map must exist before the :bind below refers to it.
   (define-prefix-command 'org-remark-map)
   (global-set-key (kbd "C-c r") 'org-remark-map)
+  :bind (:map org-remark-map
          ("m" . org-remark-mark)
          ("l" . org-remark-mark-line))
   :bind (:map org-remark-mode-map
