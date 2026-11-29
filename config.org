@@ -146,6 +146,7 @@
 
 (use-package nerd-icons)
 
+;; Waits for marginalia, so this block can sit anywhere in the file.
 (use-package nerd-icons-completion
   :after marginalia
   :config
