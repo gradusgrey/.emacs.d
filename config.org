@@ -43,10 +43,11 @@
 (setq custom-unlispify-tag-names nil)
 (pixel-scroll-precision-mode 1)
 
-(setq major-mode-remap-alist
-      '((python-mode . python-ts-mode)
-        (js-mode . js-ts-mode)
-        (json-mode . json-ts-mode)))
+;; add-to-list, not setq: treesit-auto also extends this alist and must not be clobbered.
+(dolist (remap '((python-mode . python-ts-mode)
+                 (js-mode . js-ts-mode)
+                 (json-mode . json-ts-mode)))
+  (add-to-list 'major-mode-remap-alist remap))
 
 (add-hook 'before-save-hook 'delete-trailing-whitespace)
 (server-start) ;; enable emacsclient
