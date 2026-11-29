@@ -66,7 +66,6 @@
 #+end_src
 ** Theme
 #+begin_src emacs-lisp
-;; Theme first. Fonts below are applied after and re-applied on every enable-theme.
 ;; from https://github.com/alphapapa/unpackaged.el#customize-theme-faces
 (defun my/customize-theme-faces (theme &rest faces)
   "Customize THEME with FACES.
@@ -176,7 +175,7 @@
 (setq display-time-string-forms
         '((format-time-string "%m/%d (%a) %H:%M")))
 #+END_SRC
-** Highlighting
+** Highlighting + Emoji
 #+begin_src emacs-lisp
 (use-package rainbow-mode
 	:hook (help-mode org-mode)
@@ -222,7 +221,6 @@
   (completion-category-overrides '((file (styles partial-completion))))
 )
 
-;; Waits for marginalia, so this block can sit anywhere in the file.
 (use-package nerd-icons-completion
   :after marginalia
   :config
@@ -263,7 +261,7 @@
 )
 #+END_SRC
 * Editing
-** Editing defaults
+** Defaults and helpers
 #+begin_src emacs-lisp
 (delete-selection-mode 1) ;; typing replaces selected word
 
@@ -273,9 +271,7 @@
 
 (electric-pair-mode 1)
 (setq electric-pair-preserve-balance nil)
-#+end_src
-** Editing helpers
-#+begin_src emacs-lisp
+
 (use-package comment-dwim-2
   :bind
   ("M-;" . comment-dwim-2)
@@ -308,8 +304,7 @@
   ("C-c C-<" . mc/mark-all-like-this)
 )
 #+END_SRC
-* Writing
-** Prose modes
+** Prose writing
 #+begin_src emacs-lisp
 (use-package writeroom-mode
 	:hook (text-mode . writeroom-mode)
@@ -635,22 +630,6 @@
 	:custom
 	(zotxt-default-bibliography-style "chicago-author-date")
 	(zotxt-default-search-method :title-creator-year)
-)
-#+end_src
-** =org-remark=
-#+begin_src emacs-lisp
-(use-package org-remark
-  :init
-  ;; The prefix map must exist before the :bind below refers to it.
-  (define-prefix-command 'org-remark-map)
-  (global-set-key (kbd "C-c r") 'org-remark-map)
-  :bind (:map org-remark-map
-         ("m" . org-remark-mark)
-         ("l" . org-remark-mark-line))
-  :bind (:map org-remark-mode-map
-         ("C-c r o" . org-remark-open)
-         ("C-c r r" . org-remark-remove)
-         ("C-c r d" . org-remark-delete))
 )
 #+end_src
 * LaTeX
