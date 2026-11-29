@@ -1,21 +1,15 @@
 # -*- buffer-read-only: t; lexical-binding: t -*-
-#+STARTUP: num
 #+TITLE: My Emacs configuration 💻
 
 #+begin_src emacs-lisp
 ;;; -*- lexical-binding: t -*-
 #+end_src
 
-* Phase 0 and 1: where the early layers live
-Order of this file is deliberate. Read this before moving any block.
-- =early-init.el=: GC tuning, frame parameters (tool bar, scroll bar, font). No packages.
-- =init.el=: package archives, =package-initialize=, =use-package= setup, =custom-set-variables=, then this file.
-- This file, in phases: 2 core settings, 3 theme then fonts, 4 completion and editing, 5 mode-specific configs and every hook registration, 6 state restoration.
-- Rule: anything that restores buffers (persistent-scratch, desktop) runs major modes, which run hooks. All hooks must exist first, so phase 6 stays last.
-* Phase 2: Core built-in settings
+* Core built-in settings
 ** PATH from fish
 #+begin_src emacs-lisp
-;; Must come first in this phase: later blocks (flyspell, ghostel, org-latex) run external programs.
+;; Must come first. Later blocks (flyspell, ghostel, org-latex) run external
+;; programs.
 (use-package exec-path-from-shell
   :init
   ;; Set the shell before initializing, otherwise the import uses $SHELL.
@@ -34,7 +28,6 @@ Order of this file is deliberate. Read this before moving any block.
 (setq-default cursor-type 'box)
 (blink-cursor-mode 0)
 
-
 (column-number-mode 1)
 (add-hook 'prog-mode-hook 'display-line-numbers-mode)
 
@@ -45,8 +38,8 @@ Order of this file is deliberate. Read this before moving any block.
 ** Core behavior
 #+begin_src emacs-lisp
 (global-set-key (kbd "M-C-f") 'toggle-frame-fullscreen) ;; full-screen
-(global-auto-revert-mode t) ;; auto revert
-(fset 'yes-or-no-p 'y-or-n-p) ;; y/n instead of yes/no
+(global-auto-revert-mode t)
+(fset 'yes-or-no-p 'y-or-n-p)
 (setq custom-unlispify-tag-names nil)
 (pixel-scroll-precision-mode 1)
 
@@ -84,10 +77,10 @@ Order of this file is deliberate. Read this before moving any block.
 (electric-pair-mode 1)
 (setq electric-pair-preserve-balance nil)
 #+end_src
-* Phase 3: Theme, then fonts
+* UI
 ** Theme
 #+begin_src emacs-lisp
-;; Theme first: fonts below are applied after it and re-applied on every enable-theme.
+;; Theme first. Fonts below are applied after and re-applied on every enable-theme.
 ;; from https://github.com/alphapapa/unpackaged.el#customize-theme-faces
 (defun my/customize-theme-faces (theme &rest faces)
   "Customize THEME with FACES.
@@ -203,7 +196,7 @@ Order of this file is deliberate. Read this before moving any block.
 (setq display-time-string-forms
         '((format-time-string "%m/%d (%a) %H:%M")))
 #+END_SRC
-* Phase 4: Completion and general editing
+* Completion and general editing
 ** Mini-buffer
 #+begin_src emacs-lisp
 (use-package marginalia
@@ -251,9 +244,6 @@ Order of this file is deliberate. Read this before moving any block.
 	(company-tooltip-align-annotations t)
 	(emojify-company-tooltips-p t)
 )
-
-;; company-box disabled: uses posframes which break native fullscreen on macOS.
-;; Standard overlay-based tooltip is sufficient and stays within fullscreen.
 
 (use-package yasnippet
   :custom
@@ -360,10 +350,8 @@ Order of this file is deliberate. Read this before moving any block.
   (ediff-split-window-function #'split-window-horizontally)
 )
 #+end_src
-* Phase 5: Mode-specific configs and hook registrations
+* Mode-specific configs and hook registrations
 ** Text-mode hooks
-All =text-mode= (and so =org-mode=) hook registrations sit here, before phase 6 restores scratch:
-writeroom, mixed-pitch, flyspell, emojify, rainbow-mode. The =text-mode-hook= lambda and the org hooks are in the org section below.
 #+begin_src emacs-lisp
 (use-package writeroom-mode
 	:hook (text-mode . writeroom-mode)
@@ -858,7 +846,6 @@ writeroom, mixed-pitch, flyspell, emojify, rainbow-mode. The =text-mode-hook= la
         ))
 )
 #+END_SRC
-** Programming Languages
 ** Lean
 #+begin_src emacs-lisp
 (use-package lean4-mode
@@ -913,18 +900,17 @@ writeroom, mixed-pitch, flyspell, emojify, rainbow-mode. The =text-mode-hook= la
   (claude-code-ide-emacs-tools-setup)
 )
 #+end_src
-* Phase 6: State restoration (keep last)
-Everything here restores or displays buffers, which runs major modes and their hooks.
-Every hook registered in phases 2 to 5 must already exist. Do not move blocks below this heading.
+* State restoration
 #+begin_src emacs-lisp
 ;; Startup display. These only take effect after init finishes.
 (setq initial-buffer-choice "~/Org/planning.org") ;; enter with planning.org
 (setq initial-major-mode 'org-mode)
 (desktop-save-mode 1) ;; recover sessions on startup
 
-;; Must stay last. Restoring *scratch* calls the saved major mode (org-mode), which runs
-;; text-mode-hook (writeroom, mixed-pitch, flyspell, ...). Those hooks must already be
-;; registered. Deferred to `emacs-startup-hook' so the rule holds even if a block above moves.
+;; Must stay last. Restoring *scratch* calls the saved major mode (org-mode), which
+;; runs text-mode-hook (writeroom, mixed-pitch, flyspell, ...). Those hooks must
+;; already be registered. Deferred to `emacs-startup-hook' so the rule holds even if
+;; a block above moves.
 (use-package persistent-scratch
   :hook (emacs-startup . persistent-scratch-setup-default)
 )
