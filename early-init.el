@@ -1,5 +1,5 @@
 ;;; early-init.el -*- lexical-binding: t -*-
-;; Phase 0: runs before the package system and before the first frame exists.
+;; Runs before the package system and before the first frame exists.
 ;; Nothing here may require a package.
 
 ;; GC: no collections during startup, restore a sane ceiling afterwards.
@@ -9,6 +9,11 @@
 
 ;; init.el calls `package-initialize' itself.
 (setq package-enable-at-startup nil)
+
+;; Silence the missing lexical-binding cookie warning for files that lack one (e.g.,
+;; packages).
+(with-eval-after-load 'warnings
+  (add-to-list 'warning-suppress-types '(files missing-lexbind-cookie)))
 
 ;; Frame parameters apply to the initial frame and every later frame
 ;; (emacsclient -c included). The face-level font setup is `my/apply-fonts'
