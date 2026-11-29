@@ -285,16 +285,6 @@ Order of this file is deliberate. Read this before moving any block.
   (global-treesit-auto-mode)
 )
 #+end_src
-** Quick dictionary
-#+BEGIN_SRC emacs-lisp
-(use-package define-word
-  :bind ("C-c d" . define-word-at-point)
-)
-
-(use-package mw-thesaurus
-  :bind ("C-c t" . mw-thesaurus-lookup-at-point)
-)
-#+END_SRC
 ** =markdown-mode=
 #+BEGIN_SRC emacs-lisp
 (use-package markdown-mode
@@ -352,22 +342,22 @@ Order of this file is deliberate. Read this before moving any block.
   ("C-x g" . magit-status)
 )
 #+END_SRC
-
-*** Git-gutter
+*** =diff-hl=
 #+begin_src emacs-lisp
-(use-package git-gutter
-	:commands git-gutter-mode
-  :custom
-  (git-gutter:update-interval 0.5)
-)
-
-(use-package git-gutter-fringe
-	:ensure nil
-	:after git-gutter
+(use-package diff-hl
+  :hook ((after-init . global-diff-hl-mode)
+         (magit-post-refresh . diff-hl-magit-post-refresh))
   :config
-  (define-fringe-bitmap 'git-gutter-fr:added [224] nil nil '(center repeated))
-  (define-fringe-bitmap 'git-gutter-fr:modified [224] nil nil '(center repeated))
-  (define-fringe-bitmap 'git-gutter-fr:deleted [128 192 224 240] nil nil 'bottom)
+  (diff-hl-flydiff-mode 1)
+)
+#+end_src
+*** =Ediff=
+#+begin_src emacs-lisp
+(use-package ediff
+  :ensure nil
+  :custom
+  (ediff-window-setup-function #'ediff-setup-windows-plain)
+  (ediff-split-window-function #'split-window-horizontally)
 )
 #+end_src
 * Phase 5: Mode-specific configs and hook registrations
@@ -910,16 +900,6 @@ writeroom, mixed-pitch, flyspell, emojify, rainbow-mode. The =text-mode-hook= la
 )
 #+end_src
 ** LLM integration
-*** Copilot
-#+begin_src emacs-lisp
-(use-package copilot
-  :bind (:map copilot-completion-map
-              ("C-TAB" . copilot-accept-completion)
-              ("C-n" . copilot-next-completion)
-              ("C-p" . copilot-previous-completion))
-)
-#+end_src
-
 *** Claude-code
 #+begin_src emacs-lisp
 (use-package claude-code-ide

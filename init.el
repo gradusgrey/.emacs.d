@@ -35,13 +35,12 @@
 		 "1ed5c8b7478d505a358f578c00b58b430dde379b856fbcb60ed8d345fc95594e" default))
  '(doc-view-continuous t)
  '(package-selected-packages
-	 '(alert cdlatex claude-code-ide comment-dwim-2 company copilot define-word
-					 doom-modeline doom-themes elfeed elfeed-notifier elfeed-org emojify
-					 exec-path-from-shell ghostel git-gutter git-gutter-fringe inheritenv
-					 json-mode lean4-mode magit marginalia markdown-mode mixed-pitch move-text
-					 multiple-cursors mw-thesaurus nerd-icons nerd-icons-completion nyan-mode
-					 orderless org org-cdlatex org-journal org-modern
-					 org-pomodoro org-remark org-roam org-super-agenda pdf-tools
+	 '(alert cdlatex claude-code-ide comment-dwim-2 company diff-hl doom-modeline
+					 doom-themes elfeed elfeed-notifier elfeed-org emojify exec-path-from-shell
+					 ghostel git-gutter-fringe inheritenv json-mode lean4-mode magit marginalia
+					 markdown-mode mixed-pitch move-text multiple-cursors nerd-icons
+					 nerd-icons-completion nyan-mode orderless org org-cdlatex org-journal
+					 org-modern org-pomodoro org-remark org-roam org-super-agenda pdf-tools
 					 persistent-scratch rainbow-mode tex treesit-auto vertico vertico-directory
 					 writeroom-mode yasnippet zotxt))
  '(package-vc-selected-packages
