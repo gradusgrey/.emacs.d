@@ -817,6 +817,11 @@
   :custom
   (ediff-window-setup-function #'ediff-setup-windows-plain)
   (ediff-split-window-function #'split-window-horizontally)
+	:config
+	(add-hook 'ediff-prepare-buffer-hook
+            (lambda ()
+              (when (derived-mode-p 'org-mode)
+                (org-fold-show-all))))
 )
 #+end_src
 * Terminal
