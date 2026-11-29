@@ -147,9 +147,11 @@
 (use-package nerd-icons)
 
 (use-package nerd-icons-completion
-  :hook
-  (marginalia-mode . nerd-icons-completion-marginalia-setup)
-  (vertico-mode . nerd-icons-completion-mode)
+  :after marginalia
+  :config
+  (nerd-icons-completion-mode)
+  (nerd-icons-completion-marginalia-setup)
+  (add-hook 'marginalia-mode-hook #'nerd-icons-completion-marginalia-setup)
 )
 #+end_src
 ** Fonts
