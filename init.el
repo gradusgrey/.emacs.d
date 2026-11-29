@@ -1,6 +1,6 @@
 ;;; -*- buffer-read-only: t; lexical-binding: t; -*-
 ;;; init.el
-;; Phase 1: package manager. Archives and `package-initialize' must precede every use-package form.
+;; Package manager. Archives and `package-initialize' must precede every use-package form.
 (require 'package)
 (require 'use-package)
 (setq package-archives
